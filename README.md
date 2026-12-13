@@ -1,4 +1,4 @@
-# Aave Liquidation Bot, Fix & Optimization Summary
+# Aave Liquidation Bot Fix & Optimization Summary
 
 ## Overview
 This document records every change made during the full deployment and optimization cycle applied to the Aave V3 Base liquidation bot.
@@ -6,7 +6,7 @@ This document records every change made during the full deployment and optimizat
 ---
 
 ## Language & Build System Note
-This project is a **pure Python 3.12 asyncio bot** — not TypeScript/Node. `pnpm` commands do not apply. The package manager is `pip` and the entry point is `python main.py`.
+This project is a **pure Python 3.12 asyncio bot**  not TypeScript/Node. `pnpm` commands do not apply. The package manager is `pip` and the entry point is `python main.py`.
 
 ---
 
@@ -19,7 +19,7 @@ This project is a **pure Python 3.12 asyncio bot** — not TypeScript/Node. `pnp
 ---
 
 ### 2. WebSocket (WSS) Provider Support
-**File:** `main.py` — `build_provider()`, `Settings`  
+**File:** `main.py`  `build_provider()`, `Settings`  
 **Why:** WSS connections have significantly lower per-call latency than HTTP polling because they reuse a persistent TCP connection. This is especially valuable for the private RPC used to send liquidations.
 
 **How to activate:**
@@ -33,7 +33,7 @@ If not set, the bot falls back to HTTP (`BASE_RPC_URL` / `PRIVATE_RPC_URL`) tran
 ---
 
 ### 3. Explicit Slippage / Collateral Coverage Guard
-**File:** `main.py` — `passes_slippage_guard()`, called in `tick()` before `execute_candidate()`  
+**File:** `main.py`  `passes_slippage_guard()`, called in `tick()` before `execute_candidate()`  
 **Why:** Prevents firing a liquidation transaction that will revert because the seized collateral does not cover the flash loan repayment + fee + gas. Previously only an estimated profit check existed (which is coarse). This guard enforces:
 
 ```
@@ -52,7 +52,7 @@ Override via env: `MIN_COLLATERAL_COVERAGE=1.02`
 ---
 
 ### 5. Live ETH Price Cache
-**File:** `main.py` — `fetch_live_eth_price()`, `_eth_price_cache`  
+**File:** `main.py`  `fetch_live_eth_price()`, `_eth_price_cache`  
 **Why:** The original code used a hard-coded `ETH_PRICE_USD=3000` environment variable for gas USD estimates. A live price is fetched from CoinGecko on startup and cached for 60 seconds. This makes gas cost estimates more accurate, reducing the chance of targeting positions that are barely profitable after real-world gas costs.
 
 **Fallback:** If CoinGecko is unreachable, the cached or env-specified price is used. No crash.
@@ -60,7 +60,7 @@ Override via env: `MIN_COLLATERAL_COVERAGE=1.02`
 ---
 
 ### 6. Persistent `aiohttp.ClientSession` with DNS Cache
-**File:** `main.py` — `start()`, `fetch_top_borrowers()`  
+**File:** `main.py`  `start()`, `fetch_top_borrowers()`  
 **Why:** Creating a new `ClientSession` per subgraph call (original behaviour) causes repeated DNS lookups and TCP handshakes. Using a shared session with `TCPConnector(ttl_dns_cache=300)` is significantly faster and reduces connection overhead on every heartbeat tick.
 
 ---
@@ -79,7 +79,7 @@ This ensures the liquidation transaction is competitively priced to land in the 
 ---
 
 ### 8. Improved Startup Logging
-**File:** `main.py` — `start()`, `validate_runtime()`  
+**File:** `main.py`  `start()`, `validate_runtime()`  
 **Why:** The `bot_started` log now includes:
 - `handsContract` address
 - `chainId`
@@ -93,7 +93,7 @@ This makes it immediately clear from the console whether the bot is live or in d
 ---
 
 ### 9. `heartbeat` Log: `skippedSlippage` field added
-**File:** `main.py` — `tick()`  
+**File:** `main.py`  `tick()`  
 **Why:** Every heartbeat now reports how many candidates were rejected by the slippage guard, making it easy to tune `MIN_COLLATERAL_COVERAGE` and `MIN_PROFIT_USD`.
 
 ---
